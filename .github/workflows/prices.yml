@@ -33,9 +33,19 @@ jobs:
         env:
           API_URL: ${{ secrets.API_URL }}
         run: |
+          # aceita o endereço com espaços, barra no fim ou com /actuator/health, /docs ou /api colados
+          base=$(printf '%s' "$API_URL" | tr -d '[:space:]')
+          base="${base%/}"
+          for sufixo in /actuator/health /docs /api; do base="${base%$sufixo}"; done
+          base="${base%/}"
+          echo "API_BASE=$base" >> "$GITHUB_ENV"
           for i in $(seq 1 20); do
-            if curl -fsS --max-time 30 "$API_URL/actuator/health" > /dev/null; then
-              echo "API acordada na tentativa $i"; exit 0
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$base/actuator/health" || true)
+            if [ "$code" = "200" ]; then echo "API acordada na tentativa $i"; exit 0; fi
+            echo "tentativa $i: resposta $code"
+            if [ "$code" = "404" ] && [ "$i" -ge 3 ]; then
+              echo "::error::A API respondeu 404 em /actuator/health. Confira o secret API_URL: deve ser só o endereço do serviço, ex.: https://minha-bancada-api.onrender.com"
+              exit 1
             fi
             sleep 15
           done
@@ -44,8 +54,7 @@ jobs:
       - name: Buscar os preços
         if: steps.check.outputs.ready == 'true'
         env:
-          API_URL: ${{ secrets.API_URL }}
           ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
         run: |
-          curl -fsS --max-time 600 -X POST -H "X-Admin-Key: $ADMIN_KEY" "$API_URL/api/prices/refresh"
+          curl -fsS --max-time 600 -X POST -H "X-Admin-Key: $ADMIN_KEY" "$API_BASE/api/prices/refresh"
           echo
