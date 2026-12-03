@@ -34,7 +34,8 @@ app:
     cron: ${PRICES_CRON:0 0 6 * * *}
     zone: America/Sao_Paulo
   cors:
-    allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
+    # além dos endereços do front já liberados no código (WebConfig.DEFAULT_ORIGINS)
+    allowed-origins: ${CORS_ORIGINS:}
 
 management:
   endpoints:

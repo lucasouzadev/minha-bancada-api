@@ -18,5 +18,5 @@ services:
         sync: false
       - key: ADMIN_KEY       # chave das rotas que gravam (cabeçalho X-Admin-Key)
         generateValue: true
-      - key: CORS_ORIGINS    # endereço do front, quando existir
+      - key: CORS_ORIGINS    # endereços extras do front (o site e as prévias da Vercel já vêm liberados)
         value: http://localhost:5173

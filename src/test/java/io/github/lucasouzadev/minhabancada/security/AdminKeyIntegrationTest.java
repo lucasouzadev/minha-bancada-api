@@ -75,6 +75,42 @@ class AdminKeyIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void conferirAChave() throws Exception {
+        mvc.perform(post("/api/admin/check").header(AdminKeyFilter.HEADER, ADMIN_KEY)).andExpect(status().isNoContent());
+        mvc.perform(post("/api/admin/check").header(AdminKeyFilter.HEADER, "chute")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/admin/check")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void chaveErradaVoltaComCorsParaOFrenteSaberQueEraAChave() throws Exception {
+        mvc.perform(post("/api/admin/check")
+                        .header(HttpHeaders.ORIGIN, "https://caixas-3d.vercel.app")
+                        .header(AdminKeyFilter.HEADER, "chute"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "https://caixas-3d.vercel.app"));
+    }
+
+    @Test
+    void previasDaVercelPodemChamarEOutrosSitesNao() throws Exception {
+        String previa = "https://caixas-3d-git-claude-cartas-api-lucasouzadevs-projects.vercel.app";
+        mvc.perform(options("/api/collection/1")
+                        .header(HttpHeaders.ORIGIN, previa)
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "PUT")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "content-type," + AdminKeyFilter.HEADER))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, previa));
+
+        mvc.perform(get("/api/deck-boxes").header(HttpHeaders.ORIGIN, previa))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, previa));
+
+        mvc.perform(options("/api/deck-boxes")
+                        .header(HttpHeaders.ORIGIN, "https://outro-site.example")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void documentacaoMarcaAsRotasQueGravam() throws Exception {
         mvc.perform(get("/v3/api-docs"))
                 .andExpect(jsonPath("$.components.securitySchemes.adminKey.name").value("X-Admin-Key"))

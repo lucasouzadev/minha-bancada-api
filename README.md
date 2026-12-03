@@ -47,7 +47,7 @@ API sobe só para leitura.
 | `DB_POOL_SIZE` | `5` | Conexões abertas com o banco |
 | `ADMIN_KEY` | vazia (só leitura) | Chave das rotas que gravam |
 | `PORT` | `8080` | Porta HTTP |
-| `CORS_ORIGINS` | `http://localhost:5173` | Endereços do front que podem chamar a API (separados por vírgula) |
+| `CORS_ORIGINS` | vazia | Endereços extras do front que podem chamar a API (separados por vírgula, `*` como curinga). O front local (`localhost:5173` e `4173`), `caixas-3d.vercel.app` e as prévias da Vercel já vêm liberados |
 | `PRICES_CRON` | `0 0 6 * * *` | Horário da rotina de preços (`-` desliga) |
 | `TCGDEX_URL` | `https://api.tcgdex.net/v2` | Endereço da TCGdex |
 
@@ -124,6 +124,7 @@ curl http://localhost:8080/api/deck-boxes/deck-fogo/value
 | GET | `/api/deck-boxes/{slug}/value` | Valor da caixa |
 | GET | `/api/cards/{cardId}/prices?from=&to=` | Histórico de preços (padrão: últimos 90 dias) |
 | POST | `/api/prices/refresh` | Roda a busca de preços na hora |
+| POST | `/api/admin/check` | Confere a chave de admin (204 se certa, 401 se não) |
 
 Os erros seguem o formato Problem Details (RFC 9457), com mensagens em português. Erros de
 validação trazem o campo `campos` com o problema de cada campo.
