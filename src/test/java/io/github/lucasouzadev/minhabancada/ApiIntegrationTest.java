@@ -211,6 +211,14 @@ class ApiIntegrationTest extends PostgresIntegrationTest {
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
     }
 
+    @Test
+    void temUmaSondaLeveParaManterAApiAcordada() throws Exception {
+        // a Action "Manter acordada" chama esta rota; ela não consulta o banco, então o Neon pode dormir
+        mvc.perform(get("/actuator/health/liveness"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+    }
+
     private String addCharizard() throws Exception {
         return read(mvc.perform(post("/api/collection").contentType(MediaType.APPLICATION_JSON).content("""
                         { "cardId": "sv3pt5-6", "quantity": 1, "condition": "MINT", "language": "en", "finish": "HOLO" }
