@@ -16,6 +16,7 @@ import io.github.lucasouzadev.minhabancada.catalog.TcgdexClient;
 import io.github.lucasouzadev.minhabancada.collection.CardFinish;
 import io.github.lucasouzadev.minhabancada.pricing.PriceQuote;
 import io.github.lucasouzadev.minhabancada.pricing.PriceSource;
+import io.github.lucasouzadev.minhabancada.security.AdminKeyFilter;
 import io.github.lucasouzadev.minhabancada.support.MutableClock;
 import io.github.lucasouzadev.minhabancada.support.PostgresIntegrationTest;
 import java.math.BigDecimal;
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.MockMvcBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
@@ -49,6 +51,12 @@ class ApiIntegrationTest extends PostgresIntegrationTest {
         @Primary
         Clock testClock() {
             return CLOCK;
+        }
+
+        /** Este teste cobre o domínio, então todo pedido já vai com a chave de admin. */
+        @Bean
+        MockMvcBuilderCustomizer adminKeyEmTodoPedido() {
+            return builder -> builder.defaultRequest(get("/").header(AdminKeyFilter.HEADER, ADMIN_KEY));
         }
     }
 

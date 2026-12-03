@@ -1,0 +1,22 @@
+# Blueprint do Render (opcional): cria o serviço da API a partir deste repositório.
+# O banco fica no Neon; os valores marcados com sync: false são preenchidos no painel do Render.
+services:
+  - type: web
+    name: minha-bancada-api
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      - key: DB_URL          # jdbc:postgresql://HOST/BANCO?sslmode=require
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: ADMIN_KEY       # chave das rotas que gravam (cabeçalho X-Admin-Key)
+        generateValue: true
+      - key: CORS_ORIGINS    # endereço do front, quando existir
+        value: http://localhost:5173

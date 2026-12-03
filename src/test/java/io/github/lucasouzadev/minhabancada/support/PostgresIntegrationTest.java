@@ -13,9 +13,13 @@ import org.springframework.test.context.DynamicPropertySource;
  */
 @SpringBootTest(properties = {
         "app.prices.cron=-",
+        "app.admin-key=" + PostgresIntegrationTest.ADMIN_KEY,
         "app.tcgdex.base-url=http://localhost:9/v2"
 })
 public abstract class PostgresIntegrationTest {
+
+    /** Chave de admin dos testes: as rotas que gravam pedem o cabeçalho X-Admin-Key com ela. */
+    public static final String ADMIN_KEY = "chave-de-teste";
 
     private static final EmbeddedPostgres POSTGRES = start();
 

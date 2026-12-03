@@ -1,0 +1,51 @@
+name: Preços do dia
+
+# O Render grátis dorme sem visitas, então a rotina das 6h dentro da API pode não rodar.
+# Esta Action acorda a API e pede a busca de preços todo dia.
+# Precisa de dois secrets no repositório: API_URL (ex.: https://minha-bancada-api.onrender.com)
+# e ADMIN_KEY (a mesma chave configurada no Render).
+
+on:
+  schedule:
+    - cron: '0 9 * * *'   # 9h UTC = 6h em Brasília
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Conferir secrets
+        id: check
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$ADMIN_KEY" ]; then
+            echo "::notice::Faltam os secrets API_URL e/ou ADMIN_KEY. Nada a fazer."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Acordar a API
+        if: steps.check.outputs.ready == 'true'
+        env:
+          API_URL: ${{ secrets.API_URL }}
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS --max-time 30 "$API_URL/actuator/health" > /dev/null; then
+              echo "API acordada na tentativa $i"; exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::A API não respondeu em 5 minutos"; exit 1
+
+      - name: Buscar os preços
+        if: steps.check.outputs.ready == 'true'
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+        run: |
+          curl -fsS --max-time 600 -X POST -H "X-Admin-Key: $ADMIN_KEY" "$API_URL/api/prices/refresh"
+          echo

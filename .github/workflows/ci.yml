@@ -24,3 +24,10 @@ jobs:
           name: surefire-reports
           path: target/surefire-reports/
           if-no-files-found: ignore
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build da imagem Docker (a mesma que o Render usa)
+        run: docker build -t minha-bancada-api .

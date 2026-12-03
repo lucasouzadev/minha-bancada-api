@@ -19,6 +19,7 @@ passar a consumir esta API numa próxima etapa.
 | Banco | PostgreSQL, com migrations no Flyway |
 | Cliente HTTP | `RestClient` do Spring |
 | Documentação | OpenAPI / Swagger UI (springdoc) |
+| Deploy | Docker, Render e Neon (planos grátis) |
 | Testes | JUnit 5, AssertJ, Mockito, MockMvc, `MockRestServiceServer` e PostgreSQL embutido |
 | CI | GitHub Actions |
 
@@ -27,15 +28,36 @@ passar a consumir esta API numa próxima etapa.
 Precisa de Java 21 e Docker (só para o banco).
 
 ```bash
-docker compose up -d          # sobe o PostgreSQL na porta 5432
-./mvnw spring-boot:run        # sobe a API em http://localhost:8080
+docker compose up -d                      # sobe o PostgreSQL na porta 5432
+ADMIN_KEY=dev ./mvnw spring-boot:run      # sobe a API em http://localhost:8080
 ```
+
+`ADMIN_KEY` é a chave das rotas que gravam (veja [Chave de admin](#chave-de-admin)). Sem ela a
+API sobe só para leitura.
 
 - Documentação interativa: http://localhost:8080/docs
 - Saúde da aplicação: http://localhost:8080/actuator/health
 
-As variáveis `DB_URL`, `DB_USER`, `DB_PASSWORD`, `TCGDEX_URL`, `PRICES_CRON` e `CORS_ORIGINS`
-trocam as configurações padrão (veja `src/main/resources/application.yml`).
+### Variáveis de ambiente
+
+| Variável | Padrão | Para que serve |
+|---|---|---|
+| `DB_URL` | `jdbc:postgresql://localhost:5432/minha_bancada` | Endereço JDBC do banco |
+| `DB_USER`, `DB_PASSWORD` | `minha_bancada` | Usuário e senha do banco |
+| `DB_POOL_SIZE` | `5` | Conexões abertas com o banco |
+| `ADMIN_KEY` | vazia (só leitura) | Chave das rotas que gravam |
+| `PORT` | `8080` | Porta HTTP |
+| `CORS_ORIGINS` | `http://localhost:5173` | Endereços do front que podem chamar a API (separados por vírgula) |
+| `PRICES_CRON` | `0 0 6 * * *` | Horário da rotina de preços (`-` desliga) |
+| `TCGDEX_URL` | `https://api.tcgdex.net/v2` | Endereço da TCGdex |
+
+### Rodar com Docker
+
+```bash
+docker build -t minha-bancada-api .
+docker run -p 8080:8080 -e ADMIN_KEY=dev \
+  -e DB_URL=jdbc:postgresql://host.docker.internal:5432/minha_bancada minha-bancada-api
+```
 
 ### Testes
 
@@ -46,28 +68,42 @@ trocam as configurações padrão (veja `src/main/resources/application.yml`).
 Os testes de integração sobem um PostgreSQL de verdade, embutido, sem precisar de Docker.
 O Flyway roda as mesmas migrations de produção, então o esquema testado é o mesmo que vai ao ar.
 
+## Chave de admin
+
+Ler é livre. Gravar (`POST`, `PUT`, `PATCH` e `DELETE` em `/api/**`, incluindo
+`POST /api/prices/refresh`) pede a chave de admin no cabeçalho `X-Admin-Key`:
+
+- sem a chave, ou com a chave errada: `401`;
+- se o servidor estiver sem `ADMIN_KEY`: `503`, a gravação fica desligada.
+
+No `/docs`, o botão **Authorize** guarda a chave para testar as rotas que gravam.
+É uma proteção simples para um único dono. Login de verdade (Spring Security, um usuário por
+coleção) continua nos próximos passos.
+
 ## Exemplo de uso
 
 ```bash
+export ADMIN_KEY=dev
+
 # procurar uma carta no catálogo
 curl "http://localhost:8080/api/catalog/search?name=charizard"
 
 # criar uma caixa de deck
-curl -X POST http://localhost:8080/api/deck-boxes -H 'Content-Type: application/json' -d '{
+curl -X POST -H "X-Admin-Key: $ADMIN_KEY" http://localhost:8080/api/deck-boxes -H 'Content-Type: application/json' -d '{
   "slug": "deck-fogo", "name": "Deck de Fogo", "widthMm": 80, "heightMm": 95, "depthMm": 70,
   "finish": "SATIN", "openMode": "BOOK", "innerColor": "#aa2200", "tags": ["fogo"], "published": true
 }'
 
 # colocar uma carta na coleção (o id é o da TCGdex)
-curl -X POST http://localhost:8080/api/collection -H 'Content-Type: application/json' -d '{
+curl -X POST -H "X-Admin-Key: $ADMIN_KEY" http://localhost:8080/api/collection -H 'Content-Type: application/json' -d '{
   "cardId": "sv3pt5-6", "quantity": 2, "condition": "NEAR_MINT", "language": "pt", "finish": "HOLO"
 }'
 
 # guardar essa carta na caixa
-curl -X PUT http://localhost:8080/api/deck-boxes/deck-fogo/cards/{itemId}
+curl -X PUT -H "X-Admin-Key: $ADMIN_KEY" http://localhost:8080/api/deck-boxes/deck-fogo/cards/{itemId}
 
 # buscar os preços agora (sem esperar a rotina diária) e ver o valor da caixa
-curl -X POST http://localhost:8080/api/prices/refresh
+curl -X POST -H "X-Admin-Key: $ADMIN_KEY" http://localhost:8080/api/prices/refresh
 curl http://localhost:8080/api/deck-boxes/deck-fogo/value
 ```
 
@@ -92,6 +128,32 @@ curl http://localhost:8080/api/deck-boxes/deck-fogo/value
 Os erros seguem o formato Problem Details (RFC 9457), com mensagens em português. Erros de
 validação trazem o campo `campos` com o problema de cada campo.
 
+## Publicar
+
+O caminho gratuito sugerido: a API no [Render](https://render.com) (Docker, plano grátis) e o
+banco no [Neon](https://neon.tech) (PostgreSQL, plano grátis).
+
+1. **Banco no Neon**: crie um projeto e pegue os dados de conexão. A API usa o formato JDBC,
+   com usuário e senha separados:
+   - `DB_URL` = `jdbc:postgresql://HOST/BANCO?sslmode=require`
+   - `DB_USER` e `DB_PASSWORD` = o usuário e a senha do Neon
+
+   As tabelas são criadas pelo Flyway na primeira subida.
+2. **API no Render**: crie um *Web Service* a partir deste repositório, com runtime Docker e plano
+   Free (ou use o `render.yaml` como Blueprint). Configure as variáveis acima, mais `ADMIN_KEY`
+   com uma chave longa e aleatória, e o health check em `/actuator/health`. Cada push na `main`
+   publica de novo.
+3. **Preços todo dia**: o Render grátis dorme depois de uns 15 minutos sem visitas, então a rotina
+   das 6h dentro da API pode não acontecer. A Action [Preços do dia](.github/workflows/prices.yml)
+   acorda a API às 6h de Brasília e chama `POST /api/prices/refresh`. Ela precisa de dois secrets
+   no repositório (*Settings > Secrets and variables > Actions*):
+   - `API_URL`: o endereço do serviço no Render, sem barra no fim
+   - `ADMIN_KEY`: a mesma chave configurada no Render
+
+   Também dá para rodar na hora em *Actions > Preços do dia > Run workflow*.
+
+O primeiro acesso depois de a API dormir demora (a JVM sobe do zero), coisa do plano grátis.
+
 ## Arquitetura
 
 Organizada por funcionalidade, não por camada técnica: cada pacote tem a entidade, o repositório,
@@ -104,7 +166,8 @@ io.github.lucasouzadev.minhabancada
 ├── deckbox     as caixas de deck do mostruário
 ├── pricing     leitura dos preços, histórico e a rotina diária
 ├── valuation   cálculo do valor de um conjunto de cartas
-├── config      cliente HTTP, CORS e relógio
+├── security    chave de admin das rotas que gravam
+├── config      cliente HTTP, CORS, OpenAPI e relógio
 └── web         tratamento de erros
 ```
 
@@ -153,7 +216,10 @@ Os preços são referência de mercado, não preço de venda garantido.
 - **`Clock` injetado**: os testes controlam a data e simulam vários dias de preço.
 - **TCGdex isolada num cliente próprio**: os testes de integração trocam o cliente por um mock e
   não dependem da rede; o cliente tem testes próprios com `MockRestServiceServer`.
-- **Um usuário só, sem login, por enquanto**: o foco desta etapa é o domínio. Autenticação vem depois.
+- **Um usuário só, com chave de admin em vez de login, por enquanto**: o foco desta etapa é o
+  domínio. A chave impede que qualquer um grave na API publicada; autenticação de verdade vem depois.
+- **Sem chave configurada, só leitura**: esquecer a `ADMIN_KEY` deixa a API fechada para gravação,
+  não aberta.
 
 ## Próximos passos
 
