@@ -1,15 +1,18 @@
 name: Manter acordada
 
 # O Render grátis dorme depois de ~15 min sem visitas, e a primeira visita espera até um minuto.
-# Esta Action dá um toque na API a cada 10 min para ela não dormir.
+# Esta Action dá um toque na API a cada 10 min, das 7h à meia-noite de Brasília, para ela não dormir.
 # Usa /actuator/health/liveness, que não consulta o banco: o Neon continua dormindo quando ninguém usa.
-# Um serviço ligado o mês todo gasta ~744 das 750 horas grátis do Render por mês.
+# Atenção: as 750 horas grátis do Render por mês são da conta inteira, somadas entre todos os serviços
+# grátis. Acordada 17h por dia, esta API gasta umas 530 horas; se acabarem, o Render pausa os serviços
+# grátis da conta até o mês seguinte. Por isso ela só roda com a variável do repositório KEEP_ALIVE=sim
+# (Settings > Secrets and variables > Actions > Variables).
 # O GitHub pode atrasar ou pular execuções agendadas, e pausa agendamentos depois de 60 dias sem commits.
 # Precisa do secret API_URL (o mesmo da Action "Preços do dia").
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/10 0-2,10-23 * * *'   # 7h às 23h50 de Brasília (UTC-3)
   workflow_dispatch:
 
 concurrency:
@@ -18,6 +21,7 @@ concurrency:
 
 jobs:
   ping:
+    if: vars.KEEP_ALIVE == 'sim' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

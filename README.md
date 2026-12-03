@@ -153,13 +153,14 @@ banco no [Neon](https://neon.tech) (PostgreSQL, plano grátis).
 
    Também dá para rodar na hora em *Actions > Preços do dia > Run workflow*.
 
-4. **Sem espera para acordar**: o primeiro acesso depois de a API dormir demora (a JVM sobe do zero).
-   A Action [Manter acordada](.github/workflows/keep-alive.yml) chama `/actuator/health/liveness`
-   a cada 10 minutos, com o mesmo secret `API_URL`. Essa rota não consulta o banco, então o Neon
-   continua dormindo quando ninguém usa. Um serviço ligado o mês inteiro gasta umas 744 das 750 horas
-   grátis do Render, então ela só serve para um serviço grátis por conta. O agendamento do GitHub é
-   "melhor esforço": pode atrasar, e para depois de 60 dias sem commits no repositório.
-   Para garantir de vez, só o plano pago do Render, que não dorme.
+4. **Sem espera para acordar** (opcional): o primeiro acesso depois de a API dormir demora (a JVM
+   sobe do zero). A Action [Manter acordada](.github/workflows/keep-alive.yml) chama
+   `/actuator/health/liveness` a cada 10 minutos, das 7h à meia-noite de Brasília, com o mesmo secret
+   `API_URL`. Essa rota não consulta o banco, então o Neon continua dormindo quando ninguém usa.
+   Ela só roda com a variável do repositório `KEEP_ALIVE=sim`, porque as 750 horas grátis do Render
+   são da conta inteira: acordada 17h por dia, esta API gasta umas 530 delas, e se acabarem o Render
+   pausa todos os serviços grátis da conta até o mês seguinte. O agendamento do GitHub pode atrasar e
+   para depois de 60 dias sem commits. Para garantir de vez, só o plano pago do Render, que não dorme.
 
 ## Arquitetura
 
