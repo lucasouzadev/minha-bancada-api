@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: minha-bancada-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/minha_bancada}
+    username: ${DB_USER:minha_bancada}
+    password: ${DB_PASSWORD:minha_bancada}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+app:
+  tcgdex:
+    base-url: ${TCGDEX_URL:https://api.tcgdex.net/v2}
+    language: en
+    timeout: 10s
+  prices:
+    # todo dia às 6h (horário de Brasília); "-" desliga a rotina
+    cron: ${PRICES_CRON:0 0 6 * * *}
+    zone: America/Sao_Paulo
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /docs
