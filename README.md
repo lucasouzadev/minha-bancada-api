@@ -218,6 +218,10 @@ Os preços são referência de mercado, não preço de venda garantido.
 ## Decisões
 
 - **PostgreSQL + Flyway em vez de `ddl-auto`**: o esquema fica versionado e o Hibernate só valida (`ddl-auto: validate`).
+- **Partida rápida no Docker (CDS + JIT leve)**: o plano grátis do Render tem pouquíssima CPU e a API levava
+  ~2 min para subir. A imagem extrai o jar, faz uma rodada de treino sem banco que grava as classes
+  carregadas (`app.jsa`, Class Data Sharing) e roda com `-XX:TieredStopAtLevel=1`. Num núcleo, a partida
+  caiu de ~13 s para ~4 s.
 - **PostgreSQL embutido nos testes**: testa no mesmo banco de produção sem exigir Docker de quem clona o projeto.
 - **DTOs (records) nas respostas**: as entidades não saem da API, e o `open-in-view` fica desligado.
   Os serviços montam as respostas dentro da transação.
