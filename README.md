@@ -1,14 +1,23 @@
 # minha-bancada-api
 
+[![CI](https://github.com/lucasouzadev/minha-bancada-api/actions/workflows/ci.yml/badge.svg)](https://github.com/lucasouzadev/minha-bancada-api/actions/workflows/ci.yml)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
+![Java 21](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4-6db33f)
+
 API em Java e Spring Boot para quem coleciona cartas Pokémon: você cadastra as cartas que tem,
 guarda os decks em caixas, e a API busca o preço de cada carta todo dia e monta o histórico.
 Assim dá para saber quanto vale a coleção inteira, ou só uma caixa, e como esse valor mudou.
 
 Este é o servidor do projeto **minha_bancada**. O front (o mostruário 3D, com as caixas na
-prateleira) vem do projeto [minha_bancada](https://github.com/lucasouzadev/minha_bancada) e vai
-passar a consumir esta API numa próxima etapa.
+prateleira) está em [minha_bancada](https://github.com/lucasouzadev/minha_bancada)
+([ao vivo](https://caixas-3d.vercel.app)) e consome esta API.
 
-![CI](https://github.com/lucasouzadev/minha-bancada-api/actions/workflows/ci.yml/badge.svg)
+> **In English:** a Spring Boot REST API for a Pokémon TCG collection: cards, deck boxes, daily
+> prices pulled from TCGdex and a value history per card, box and collection. Java 21,
+> PostgreSQL with Flyway migrations, OpenAPI docs, problem-details errors (RFC 9457), an admin
+> key guarding the write routes, and an integration suite that runs against a real embedded
+> PostgreSQL. Interactive docs are served at `/docs`.
 
 ## Stack
 
@@ -131,6 +140,8 @@ validação trazem o campo `campos` com o problema de cada campo.
 
 ## Publicar
 
+A instância usada pelo front roda numa VPS, em Docker, com o mesmo `Dockerfile` deste repositório; a imagem funciona em qualquer host que rode contêineres e só precisa das variáveis de ambiente da tabela acima.
+
 O caminho gratuito sugerido: a API no [Render](https://render.com) (Docker, plano grátis) e o
 banco no [Neon](https://neon.tech) (PostgreSQL, plano grátis).
 
@@ -235,8 +246,13 @@ Os preços são referência de mercado, não preço de venda garantido.
 
 ## Próximos passos
 
-- Front: cópia do minha_bancada consumindo esta API, com as caixas no mostruário 3D e as cartas dentro.
+- ~~Front consumindo esta API~~ (feito: [minha_bancada](https://github.com/lucasouzadev/minha_bancada)).
+- Domínio próprio e HTTPS gerenciado para a instância de produção.
 - Login (Spring Security) e coleção por usuário.
 - Arte das faces da caixa (hoje só medidas e cores).
 - Conversão para real, para mostrar o valor da coleção em BRL.
 - Trocas entre colecionadores.
+
+## Licença
+
+[MIT](LICENSE) © 2026 Lucas Souza.
