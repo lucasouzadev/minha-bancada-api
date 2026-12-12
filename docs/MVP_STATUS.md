@@ -4,10 +4,10 @@ Scope: a personal TCG collection API paired with the [web showcase](https://gith
 
 | Area | State | Evidence / limit |
 |---|---|---|
-| Public/admin read boundary | IMPLEMENTED; execution pending | HTTP regression tests for lists, direct reads, HEAD, notes, totals and cache policy in `PublicReadIntegrationTest` |
-| Existing CRUD and price journey | TESTS EXIST; execution pending | `ApiIntegrationTest`: real embedded PostgreSQL, controlled TCGdex responses |
+| Public/admin read boundary | PASS in CI | HTTP regression tests for lists, direct reads, HEAD, notes, totals and cache policy in `PublicReadIntegrationTest` |
+| Existing CRUD and price journey | PASS in CI | `ApiIntegrationTest`: real embedded PostgreSQL, controlled TCGdex responses |
 | Local Maven verification | BLOCKED | Maven Central DNS resolution unavailable in the current workspace; parent POM could not be downloaded |
-| CI build/tests and Docker | PENDING | Must be verified on the PR head; a historical main run is not evidence for this branch |
+| CI build/tests and Docker | PASS on code commit | [Run 48906949215](https://github.com/lucasouzadev/minha-bancada-api/actions/runs/48906949215), commit `16bd1a0`: 42 tests and Docker build. Later commits contain documentation and templates. |
 | Live TCGdex and non-empty production collection | NOT RUN | No write or price refresh against production during this work |
 | Database backup restoration | NOT RUN | Requires an isolated operational database and a representative backup |
 | Repository presentation | IMPLEMENTED | README entry paths, engineering guide, contribution guide |
