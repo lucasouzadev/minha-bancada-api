@@ -59,7 +59,9 @@ class AdminKeyIntegrationTest extends PostgresIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(CAIXA))
                 .andExpect(status().isCreated());
 
-        mvc.perform(get("/api/deck-boxes/deck-raio")).andExpect(status().isOk());
+        mvc.perform(get("/api/deck-boxes/deck-raio")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/deck-boxes/deck-raio").header(AdminKeyFilter.HEADER, ADMIN_KEY))
+                .andExpect(status().isOk());
         mvc.perform(get("/api/collection")).andExpect(status().isOk());
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
     }
@@ -115,6 +117,7 @@ class AdminKeyIntegrationTest extends PostgresIntegrationTest {
         mvc.perform(get("/v3/api-docs"))
                 .andExpect(jsonPath("$.components.securitySchemes.adminKey.name").value("X-Admin-Key"))
                 .andExpect(jsonPath("$.paths['/api/deck-boxes'].post.security[0].adminKey").exists())
-                .andExpect(jsonPath("$.paths['/api/deck-boxes'].get.security").doesNotExist());
+                .andExpect(jsonPath("$.paths['/api/deck-boxes'].get.security[0].adminKey").exists())
+                .andExpect(jsonPath("$.paths['/api/deck-boxes'].get.security[1]").isEmpty());
     }
 }

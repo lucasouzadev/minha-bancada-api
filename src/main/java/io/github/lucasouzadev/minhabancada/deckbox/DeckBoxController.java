@@ -5,6 +5,8 @@ import io.github.lucasouzadev.minhabancada.collection.CollectionService;
 import io.github.lucasouzadev.minhabancada.valuation.CollectionValue;
 import io.github.lucasouzadev.minhabancada.valuation.ValuationService;
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
+import io.github.lucasouzadev.minhabancada.security.AdminKeyFilter;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -36,13 +38,13 @@ public class DeckBoxController {
     }
 
     @GetMapping
-    public List<DeckBoxResponse> list(@RequestParam(defaultValue = "false") boolean published) {
-        return boxes.list(published).stream().map(DeckBoxResponse::from).toList();
+    public List<DeckBoxResponse> list(@RequestParam(defaultValue = "false") boolean published, HttpServletRequest request) {
+        return boxes.list(published || !AdminKeyFilter.isAdmin(request)).stream().map(DeckBoxResponse::from).toList();
     }
 
     @GetMapping("/{slug}")
-    public DeckBoxResponse get(@PathVariable String slug) {
-        return DeckBoxResponse.from(boxes.get(slug));
+    public DeckBoxResponse get(@PathVariable String slug, HttpServletRequest request) {
+        return DeckBoxResponse.from(boxes.getVisible(slug, AdminKeyFilter.isAdmin(request)));
     }
 
     @PostMapping
@@ -65,8 +67,10 @@ public class DeckBoxController {
 
     /** As cartas guardadas nesta caixa. */
     @GetMapping("/{slug}/cards")
-    public List<CollectionItemResponse> cards(@PathVariable String slug) {
-        return collection.list(boxes.get(slug).getId(), false);
+    public List<CollectionItemResponse> cards(@PathVariable String slug, HttpServletRequest request) {
+        boolean admin = AdminKeyFilter.isAdmin(request);
+        UUID boxId = boxes.getVisible(slug, admin).getId();
+        return admin ? collection.list(boxId, false) : collection.listPublic(boxId, false);
     }
 
     /** Guarda um item da coleção nesta caixa (tira de onde estava). */
@@ -82,7 +86,9 @@ public class DeckBoxController {
     }
 
     @GetMapping("/{slug}/value")
-    public CollectionValue value(@PathVariable String slug) {
-        return valuation.valueOf(boxes.get(slug).getId());
+    public CollectionValue value(@PathVariable String slug, HttpServletRequest request) {
+        boolean admin = AdminKeyFilter.isAdmin(request);
+        UUID boxId = boxes.getVisible(slug, admin).getId();
+        return admin ? valuation.valueOf(boxId) : valuation.publicValueOf(boxId);
     }
 }

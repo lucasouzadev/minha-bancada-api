@@ -3,6 +3,8 @@ package io.github.lucasouzadev.minhabancada.collection;
 import io.github.lucasouzadev.minhabancada.valuation.CollectionValue;
 import io.github.lucasouzadev.minhabancada.valuation.ValuationService;
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
+import io.github.lucasouzadev.minhabancada.security.AdminKeyFilter;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -33,13 +35,14 @@ public class CollectionController {
 
     @GetMapping
     public List<CollectionItemResponse> list(@RequestParam(required = false) UUID deckBoxId,
-                                             @RequestParam(defaultValue = "false") boolean loose) {
-        return collection.list(deckBoxId, loose);
+                                             @RequestParam(defaultValue = "false") boolean loose,
+                                             HttpServletRequest request) {
+        return AdminKeyFilter.isAdmin(request) ? collection.list(deckBoxId, loose) : collection.listPublic(deckBoxId, loose);
     }
 
     @GetMapping("/{id}")
-    public CollectionItemResponse get(@PathVariable UUID id) {
-        return collection.get(id);
+    public CollectionItemResponse get(@PathVariable UUID id, HttpServletRequest request) {
+        return AdminKeyFilter.isAdmin(request) ? collection.get(id) : collection.getPublic(id);
     }
 
     @PostMapping
@@ -62,7 +65,7 @@ public class CollectionController {
 
     /** Quanto a coleção inteira vale hoje, por moeda e fonte. */
     @GetMapping("/value")
-    public CollectionValue value() {
-        return valuation.valueOf(null);
+    public CollectionValue value(HttpServletRequest request) {
+        return AdminKeyFilter.isAdmin(request) ? valuation.valueOf(null) : valuation.publicValueOf(null);
     }
 }

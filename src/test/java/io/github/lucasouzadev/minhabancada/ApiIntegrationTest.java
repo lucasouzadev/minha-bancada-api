@@ -154,6 +154,33 @@ class ApiIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void falhaParcialPreservaHistoricoEAtualizaAsOutrasCartas() throws Exception {
+        given(tcgdex.fetchCard("sv3pt5-6")).willReturn(Optional.of(charizard("40.00")));
+        given(tcgdex.fetchCard("sample-second")).willReturn(Optional.of(new TcgdexCard(
+                "sample-second", "2", "Second card", "sample", "Sample", null, null,
+                List.of(new PriceQuote(PriceSource.TCGPLAYER, CardFinish.NORMAL, "USD", new BigDecimal("5.00"))))));
+        addCharizard();
+        mvc.perform(post("/api/collection").contentType(MediaType.APPLICATION_JSON).content("""
+                { "cardId": "sample-second", "quantity": 1, "condition": "MINT", "language": "en", "finish": "NORMAL" }
+                """)).andExpect(status().isCreated());
+        mvc.perform(post("/api/prices/refresh")).andExpect(jsonPath("$.updated").value(2));
+
+        CLOCK.set(Instant.parse("2026-12-02T12:00:00Z"));
+        given(tcgdex.fetchCard("sv3pt5-6")).willThrow(new RuntimeException("upstream unavailable"));
+        mvc.perform(post("/api/prices/refresh"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cards").value(2))
+                .andExpect(jsonPath("$.updated").value(1))
+                .andExpect(jsonPath("$.failed").value(1));
+        mvc.perform(get("/api/cards/sv3pt5-6/prices").param("from", "2026-12-01"))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].amount").value(40.00));
+        mvc.perform(get("/api/cards/sample-second/prices").param("from", "2026-12-01"))
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[1].amount").value(5.00));
+    }
+
+    @Test
     void validaEntradaEDevolveProblemDetail() throws Exception {
         mvc.perform(post("/api/collection").contentType(MediaType.APPLICATION_JSON).content("""
                         { "cardId": "x", "quantity": 0, "condition": "NEAR_MINT", "language": "Português", "finish": "HOLO" }

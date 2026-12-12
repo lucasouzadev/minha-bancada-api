@@ -50,6 +50,28 @@ public class CollectionService {
         return CollectionItemResponse.from(load(id));
     }
 
+    /** Loose cards and cards in published boxes form the public showcase. */
+    @Transactional(readOnly = true)
+    public List<CollectionItem> findPublic(UUID deckBoxId, boolean looseOnly) {
+        return find(deckBoxId, looseOnly).stream().filter(CollectionService::isPublic).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CollectionItemResponse> listPublic(UUID deckBoxId, boolean looseOnly) {
+        return findPublic(deckBoxId, looseOnly).stream().map(CollectionItemResponse::publicFrom).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public CollectionItemResponse getPublic(UUID id) {
+        CollectionItem item = load(id);
+        if (!isPublic(item)) throw new NotFoundException("Item não encontrado");
+        return CollectionItemResponse.publicFrom(item);
+    }
+
+    private static boolean isPublic(CollectionItem item) {
+        return item.getDeckBox() == null || item.getDeckBox().isPublished();
+    }
+
     @Transactional
     public CollectionItemResponse add(CollectionItemRequest req) {
         CatalogCard card = catalog.getOrFetch(req.cardId());

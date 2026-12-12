@@ -33,6 +33,28 @@ class AdminKeyFilterTest {
     }
 
     @Test
+    void leituraComChaveInvalidaNaoPassaComoPublica() throws Exception {
+        assertThat(run(new AdminKeyFilter("segredo"), "GET", "/api/collection", "errada").status()).isEqualTo(401);
+        assertThat(run(new AdminKeyFilter("segredo"), "HEAD", "/api/collection", "errada").status()).isEqualTo(401);
+    }
+
+    @Test
+    void chaveValidaMarcaLeituraAdministrativaESemChaveNaoMarca() throws Exception {
+        var filter = new AdminKeyFilter("segredo");
+        var request = new MockHttpServletRequest("GET", "/api/collection");
+        request.addHeader(AdminKeyFilter.HEADER, "segredo");
+        var response = new MockHttpServletResponse();
+        filter.doFilter(request, response, new MockFilterChain());
+        assertThat(AdminKeyFilter.isAdmin(request)).isTrue();
+        assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
+        assertThat(response.getHeaders("Vary")).contains(AdminKeyFilter.HEADER);
+
+        var publicRequest = new MockHttpServletRequest("GET", "/api/collection");
+        filter.doFilter(publicRequest, new MockHttpServletResponse(), new MockFilterChain());
+        assertThat(AdminKeyFilter.isAdmin(publicRequest)).isFalse();
+    }
+
+    @Test
     void foraDaApiNaoPedeChave() throws Exception {
         assertThat(run(new AdminKeyFilter("segredo"), "POST", "/actuator/health", null).passed()).isTrue();
     }
