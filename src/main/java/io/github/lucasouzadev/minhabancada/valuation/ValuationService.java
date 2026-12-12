@@ -33,7 +33,15 @@ public class ValuationService {
     /** {@code deckBoxId} nulo = coleção inteira. */
     @Transactional(readOnly = true)
     public CollectionValue valueOf(UUID deckBoxId) {
-        List<CollectionItem> items = collection.find(deckBoxId, false);
+        return valueOfItems(collection.find(deckBoxId, false));
+    }
+
+    @Transactional(readOnly = true)
+    public CollectionValue publicValueOf(UUID deckBoxId) {
+        return valueOfItems(collection.findPublic(deckBoxId, false));
+    }
+
+    private CollectionValue valueOfItems(List<CollectionItem> items) {
         Set<String> cardIds = items.stream().map(i -> i.getCard().getId()).collect(Collectors.toSet());
         List<PriceSnapshot> latest = cardIds.isEmpty() ? List.of() : snapshots.latestFor(cardIds);
         return compute(items, latest);

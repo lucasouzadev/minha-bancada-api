@@ -1,0 +1,17 @@
+name: Improvement proposal
+description: Explain a task the collection API could support better.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: User task and current limitation
+      description: What are you trying to do with your collection?
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Suggested behavior and trade-offs
+      description: Consider the personal showcase scope and compatibility with the web client.
+    validations:
+      required: true

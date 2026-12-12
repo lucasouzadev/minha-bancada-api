@@ -1,0 +1,27 @@
+name: API bug
+description: Report a reproducible failure in a local or deployed API.
+body:
+  - type: markdown
+    attributes:
+      value: Please remove admin keys, connection strings and private collection data. Security reports should use a private channel as described in CONTRIBUTING.md.
+  - type: input
+    id: version
+    attributes:
+      label: Commit or version and environment
+      placeholder: Commit SHA; local Docker or deployed instance
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal reproduction
+      description: Endpoint, method and a small sanitized request using disposable data.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual response
+      description: Include status and sanitized response. Do not include secrets or private notes.
+    validations:
+      required: true

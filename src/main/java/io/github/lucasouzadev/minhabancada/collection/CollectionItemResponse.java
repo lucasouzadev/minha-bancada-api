@@ -17,8 +17,17 @@ public record CollectionItemResponse(
         Instant updatedAt) {
 
     public static CollectionItemResponse from(CollectionItem i) {
+        return from(i, true);
+    }
+
+    /** Public copies intentionally omit the owner's notes. */
+    public static CollectionItemResponse publicFrom(CollectionItem i) {
+        return from(i, false);
+    }
+
+    private static CollectionItemResponse from(CollectionItem i, boolean includeNotes) {
         return new CollectionItemResponse(i.getId(), CardResponse.from(i.getCard()), i.getQuantity(),
-                i.getCondition(), i.getLanguage(), i.getFinish(), i.getNotes(),
+                i.getCondition(), i.getLanguage(), i.getFinish(), includeNotes ? i.getNotes() : null,
                 i.getDeckBox() == null ? null : i.getDeckBox().getId(), i.getCreatedAt(), i.getUpdatedAt());
     }
 }

@@ -19,6 +19,13 @@ prateleira) está em [minha_bancada](https://github.com/lucasouzadev/minha_banca
 > key guarding the write routes, and an integration suite that runs against a real embedded
 > PostgreSQL. Interactive docs are served at `/docs`.
 
+## Experimente e explore
+
+- **Quero usar:** abra a [Minha Bancada](https://caixas-3d.vercel.app) ou a [coleção de demonstração](https://caixas-3d.vercel.app/?demo=1) do frontend candidato (o modo demo depende da publicação da PR web correspondente).
+- **Quero avaliar o Java:** comece pelo [guia de engenharia](docs/ENGINEERING.md), com decisões, fluxo de dados e testes para inspecionar.
+- **Quero rodar ou contribuir:** siga [Como rodar](#como-rodar) e o [guia de contribuição](CONTRIBUTING.md).
+- **Quero conferir o estágio real:** veja [MVP status](docs/MVP_STATUS.md), que distingue implementação, testes e publicação.
+
 ## Stack
 
 | | |
@@ -79,42 +86,50 @@ O Flyway roda as mesmas migrations de produção, então o esquema testado é o 
 
 ## Chave de admin
 
-Ler é livre. Gravar (`POST`, `PUT`, `PATCH` e `DELETE` em `/api/**`, incluindo
+Sem chave, a leitura retorna apenas **caixas publicadas, cartas soltas e cartas em caixas publicadas**, sempre sem notas privadas. Um rascunho não pode ser lido por slug/ID nem incluído nos totais públicos. Cartas soltas são públicas; para guardar uma carta fora da vitrine, coloque-a em uma caixa não publicada.
+
+A chave válida também habilita as leituras completas do editor (rascunhos e notas). Enviar chave inválida em uma leitura responde `401`. A API envia `Cache-Control: no-store`; um frontend deve guardar apenas dados públicos em seu cache de vitrine.
+
+Gravar (`POST`, `PUT`, `PATCH` e `DELETE` em `/api/**`, incluindo
 `POST /api/prices/refresh`) pede a chave de admin no cabeçalho `X-Admin-Key`:
 
 - sem a chave, ou com a chave errada: `401`;
 - se o servidor estiver sem `ADMIN_KEY`: `503`, a gravação fica desligada.
 
 No `/docs`, o botão **Authorize** guarda a chave para testar as rotas que gravam.
-É uma proteção simples para um único dono. Login de verdade (Spring Security, um usuário por
-coleção) continua nos próximos passos.
+É uma proteção simples para um único dono. O MVP é uma coleção de um único dono. Login e coleções por usuário pertencem à evolução posterior.
 
 ## Exemplo de uso
 
+Use um banco de desenvolvimento descartável e inicie a API com `ADMIN_KEY=dev`.
+O exemplo usa `curl` e `jq`. O ID de catálogo é da TCGdex e requer acesso à rede.
+
 ```bash
 export ADMIN_KEY=dev
+BASE=http://localhost:8080
 
-# procurar uma carta no catálogo
-curl "http://localhost:8080/api/catalog/search?name=charizard"
+curl -fsS "$BASE/api/catalog/swsh3-136"
 
-# criar uma caixa de deck
-curl -X POST -H "X-Admin-Key: $ADMIN_KEY" http://localhost:8080/api/deck-boxes -H 'Content-Type: application/json' -d '{
-  "slug": "deck-fogo", "name": "Deck de Fogo", "widthMm": 80, "heightMm": 95, "depthMm": 70,
-  "finish": "SATIN", "openMode": "BOOK", "innerColor": "#aa2200", "tags": ["fogo"], "published": true
+curl -fsS -X POST -H "X-Admin-Key: $ADMIN_KEY" \
+  -H 'Content-Type: application/json' "$BASE/api/deck-boxes" -d '{
+  "slug": "deck-exemplo", "name": "Deck de exemplo", "widthMm": 80, "heightMm": 95,
+  "depthMm": 70, "finish": "SATIN", "openMode": "BOOK", "published": true
 }'
 
-# colocar uma carta na coleção (o id é o da TCGdex)
-curl -X POST -H "X-Admin-Key: $ADMIN_KEY" http://localhost:8080/api/collection -H 'Content-Type: application/json' -d '{
-  "cardId": "sv3pt5-6", "quantity": 2, "condition": "NEAR_MINT", "language": "pt", "finish": "HOLO"
-}'
+ITEM_ID=$(curl -fsS -X POST -H "X-Admin-Key: $ADMIN_KEY" \
+  -H 'Content-Type: application/json' "$BASE/api/collection" -d '{
+  "cardId": "swsh3-136", "quantity": 2, "condition": "NEAR_MINT", "language": "en", "finish": "NORMAL"
+}' | jq -er .id)
 
-# guardar essa carta na caixa
-curl -X PUT -H "X-Admin-Key: $ADMIN_KEY" http://localhost:8080/api/deck-boxes/deck-fogo/cards/{itemId}
-
-# buscar os preços agora (sem esperar a rotina diária) e ver o valor da caixa
-curl -X POST -H "X-Admin-Key: $ADMIN_KEY" http://localhost:8080/api/prices/refresh
-curl http://localhost:8080/api/deck-boxes/deck-fogo/value
+curl -fsS -X PUT -H "X-Admin-Key: $ADMIN_KEY" "$BASE/api/deck-boxes/deck-exemplo/cards/$ITEM_ID"
+curl -fsS -X POST -H "X-Admin-Key: $ADMIN_KEY" "$BASE/api/prices/refresh"
+curl -fsS "$BASE/api/deck-boxes/deck-exemplo/value"
+curl -fsS "$BASE/api/cards/swsh3-136/prices"
 ```
+
+O refresh retorna quantas cartas foram atualizadas, ficaram sem preço ou falharam.
+A consulta de valor mantém as fontes e moedas separadas. Para repetir o exemplo,
+use uma nova caixa ou um banco de desenvolvimento vazio.
 
 ## Endpoints
 
@@ -126,7 +141,7 @@ curl http://localhost:8080/api/deck-boxes/deck-fogo/value
 | POST | `/api/collection` | Adiciona um lote de cópias |
 | GET, PUT, DELETE | `/api/collection/{id}` | Lê, altera ou remove um lote |
 | GET | `/api/collection/value` | Valor da coleção inteira |
-| GET, POST | `/api/deck-boxes` | Lista (`published=true` para só as publicadas) ou cria caixas |
+| GET, POST | `/api/deck-boxes` | Lista caixas públicas (admin pode ler rascunhos) ou cria caixas |
 | GET, PUT, DELETE | `/api/deck-boxes/{slug}` | Lê, altera ou apaga uma caixa |
 | GET | `/api/deck-boxes/{slug}/cards` | Cartas guardadas na caixa |
 | PUT, DELETE | `/api/deck-boxes/{slug}/cards/{itemId}` | Guarda ou tira uma carta da caixa |
@@ -252,6 +267,10 @@ Os preços são referência de mercado, não preço de venda garantido.
 - Arte das faces da caixa (hoje só medidas e cores).
 - Conversão para real, para mostrar o valor da coleção em BRL.
 - Trocas entre colecionadores.
+
+## Autoria
+
+Projeto pessoal de **Lucas Souza**, desenvolvido com apoio de IA. As decisões, os limites e as evidências de validação ficam documentados no repositório para que outras pessoas possam avaliar e reproduzir o trabalho.
 
 ## Licença
 

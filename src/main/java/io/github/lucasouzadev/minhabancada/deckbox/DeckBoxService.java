@@ -29,6 +29,13 @@ public class DeckBoxService {
         return boxes.findBySlug(slug).orElseThrow(() -> new NotFoundException("Caixa " + slug + " não existe"));
     }
 
+    @Transactional(readOnly = true)
+    public DeckBox getVisible(String slug, boolean admin) {
+        DeckBox box = get(slug);
+        if (!admin && !box.isPublished()) throw new NotFoundException("Caixa não encontrada");
+        return box;
+    }
+
     @Transactional
     public DeckBox create(DeckBoxRequest req) {
         if (boxes.existsBySlug(req.slug())) throw new ConflictException("Já existe uma caixa com o slug " + req.slug());
