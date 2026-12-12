@@ -101,30 +101,35 @@ No `/docs`, o botão **Authorize** guarda a chave para testar as rotas que grava
 
 ## Exemplo de uso
 
+Use um banco de desenvolvimento descartável e inicie a API com `ADMIN_KEY=dev`.
+O exemplo usa `curl` e `jq`. O ID de catálogo é da TCGdex e requer acesso à rede.
+
 ```bash
 export ADMIN_KEY=dev
+BASE=http://localhost:8080
 
-# procurar uma carta no catálogo
-curl "http://localhost:8080/api/catalog/search?name=charizard"
+curl -fsS "$BASE/api/catalog/swsh3-136"
 
-# criar uma caixa de deck
-curl -X POST -H "X-Admin-Key: $ADMIN_KEY" http://localhost:8080/api/deck-boxes -H 'Content-Type: application/json' -d '{
-  "slug": "deck-fogo", "name": "Deck de Fogo", "widthMm": 80, "heightMm": 95, "depthMm": 70,
-  "finish": "SATIN", "openMode": "BOOK", "innerColor": "#aa2200", "tags": ["fogo"], "published": true
+curl -fsS -X POST -H "X-Admin-Key: $ADMIN_KEY" \
+  -H 'Content-Type: application/json' "$BASE/api/deck-boxes" -d '{
+  "slug": "deck-exemplo", "name": "Deck de exemplo", "widthMm": 80, "heightMm": 95,
+  "depthMm": 70, "finish": "SATIN", "openMode": "BOOK", "published": true
 }'
 
-# colocar uma carta na coleção (o id é o da TCGdex)
-curl -X POST -H "X-Admin-Key: $ADMIN_KEY" http://localhost:8080/api/collection -H 'Content-Type: application/json' -d '{
-  "cardId": "sv3pt5-6", "quantity": 2, "condition": "NEAR_MINT", "language": "pt", "finish": "HOLO"
-}'
+ITEM_ID=$(curl -fsS -X POST -H "X-Admin-Key: $ADMIN_KEY" \
+  -H 'Content-Type: application/json' "$BASE/api/collection" -d '{
+  "cardId": "swsh3-136", "quantity": 2, "condition": "NEAR_MINT", "language": "en", "finish": "NORMAL"
+}' | jq -er .id)
 
-# guardar essa carta na caixa
-curl -X PUT -H "X-Admin-Key: $ADMIN_KEY" http://localhost:8080/api/deck-boxes/deck-fogo/cards/{itemId}
-
-# buscar os preços agora (sem esperar a rotina diária) e ver o valor da caixa
-curl -X POST -H "X-Admin-Key: $ADMIN_KEY" http://localhost:8080/api/prices/refresh
-curl http://localhost:8080/api/deck-boxes/deck-fogo/value
+curl -fsS -X PUT -H "X-Admin-Key: $ADMIN_KEY" "$BASE/api/deck-boxes/deck-exemplo/cards/$ITEM_ID"
+curl -fsS -X POST -H "X-Admin-Key: $ADMIN_KEY" "$BASE/api/prices/refresh"
+curl -fsS "$BASE/api/deck-boxes/deck-exemplo/value"
+curl -fsS "$BASE/api/cards/swsh3-136/prices"
 ```
+
+O refresh retorna quantas cartas foram atualizadas, ficaram sem preço ou falharam.
+A consulta de valor mantém as fontes e moedas separadas. Para repetir o exemplo,
+use uma nova caixa ou um banco de desenvolvimento vazio.
 
 ## Endpoints
 
